@@ -1,0 +1,186 @@
+<div class="app">
+  <div id="panelContainer"></div>
+
+  <button id="cleanPage">Clean page</button>
+
+  <div id="options" class="options">
+    <button data-base="square">Square</button>
+    <button data-base="rectangle">Rectangle</button>
+    <button id="roundedBtn">Rounded</button>
+  </div>
+</div>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  background:#080808;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:system-ui,sans-serif;
+  overflow:hidden;
+  touch-action:none;
+}
+
+.app{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+
+#panelContainer{
+  min-height:260px;
+  min-width:360px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.panel{
+  position:relative; /* important for corner label */
+  background:linear-gradient(145deg,#2a2a2a,#555);
+  border:2px solid rgba(255,255,255,.25);
+  box-shadow:
+    inset 0 0 35px rgba(0,0,0,.65),
+    0 0 18px rgba(255,255,255,.05);
+  touch-action:none;
+  transform:scale(var(--scale, 1));
+}
+
+/* number label */
+.panel::after{
+  content:"1.";
+  position:absolute;
+  right:10px;
+  bottom:6px;
+  font-size:14px;
+  color:rgba(255,255,255,.65);
+  letter-spacing:.5px;
+}
+
+.square{
+  width:220px;
+  height:220px;
+}
+
+.rectangle{
+  width:330px;
+  height:180px;
+}
+
+.rounded{
+  border-radius:34px;
+}
+
+button{
+  background:#1b1b1b;
+  color:#eee;
+  border:1px solid rgba(255,255,255,.25);
+  padding:10px 16px;
+  border-radius:10px;
+  font-size:15px;
+}
+
+.options{
+  display:none;
+  gap:10px;
+}
+
+.options.show{
+  display:flex;
+}
+
+button.selected{
+  background:#d7d7d7;
+  color:#111;
+  border-color:#fff;
+  box-shadow:0 0 18px rgba(255,255,255,.35);
+}
+</style>
+
+<script>
+const cleanPage = document.getElementById("cleanPage");
+const options = document.getElementById("options");
+const container = document.getElementById("panelContainer");
+
+const baseButtons = document.querySelectorAll("[data-base]");
+const roundedBtn = document.getElementById("roundedBtn");
+
+let selectedBase = null;
+let roundedOn = false;
+
+let activePanel = null;
+let currentScale = 1;
+let startScale = 1;
+let startDistance = 0;
+
+cleanPage.onclick = () => {
+  options.classList.toggle("show");
+};
+
+function renderPanel(){
+  if(!selectedBase) return;
+
+  const panel = document.createElement("div");
+  panel.className = "panel " + selectedBase + (roundedOn ? " rounded" : "");
+
+  panel.style.setProperty("--scale", currentScale);
+
+  container.innerHTML = "";
+  container.appendChild(panel);
+  activePanel = panel;
+}
+
+baseButtons.forEach(button => {
+  button.onclick = () => {
+    baseButtons.forEach(b => b.classList.remove("selected"));
+    button.classList.add("selected");
+
+    selectedBase = button.dataset.base;
+    currentScale = 1;
+
+    renderPanel();
+  };
+});
+
+roundedBtn.onclick = () => {
+  roundedOn = !roundedOn;
+  roundedBtn.classList.toggle("selected", roundedOn);
+
+  renderPanel();
+};
+
+/* pinch resize */
+function getDistance(touches){
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+container.addEventListener("touchstart", e => {
+  if(!activePanel) return;
+
+  if(e.touches.length === 2){
+    startDistance = getDistance(e.touches);
+    startScale = currentScale;
+  }
+}, { passive:false });
+
+container.addEventListener("touchmove", e => {
+  if(!activePanel) return;
+
+  if(e.touches.length === 2){
+    e.preventDefault();
+
+    const newDistance = getDistance(e.touches);
+    const pinchAmount = newDistance / startDistance;
+
+    currentScale = startScale * pinchAmount;
+    currentScale = Math.max(0.35, Math.min(currentScale, 3));
+
+    activePanel.style.setProperty("--scale", currentScale);
+  }
+}, { passive:false });
+</script>
